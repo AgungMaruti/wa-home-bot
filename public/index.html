@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BOT Gungde · Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui'], mono: ['JetBrains Mono', 'monospace'] },
+      colors: {
+        bg: { 950: '#08080b', 900: '#0e0e13', 800: '#16161c', 700: '#1c1c24' },
+        line: { DEFAULT: '#27272f', muted: '#1e1e26' },
+        ink: { DEFAULT: '#e6e6ea', muted: '#9a9aa6', dim: '#62626d' }
+      },
+      animation: {
+        'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
+        'fade-in': 'fade-in 0.25s ease-out'
+      },
+      keyframes: {
+        'pulse-soft': { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.55' } },
+        'fade-in': { '0%': { opacity: '0', transform: 'translateY(4px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+      }
+    }
+  }
+}
+</script>
+<style>
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #08080b;
+    color: #e6e6ea;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* Prevent flex/grid children from overflowing on mobile */
+  .flex > *, .grid > * { min-width: 0; }
+  pre, code { overflow-x: auto; max-width: 100%; }
+  .card { background: #0e0e13; border: 1px solid #1e1e26; border-radius: 12px; }
+  .card-hover:hover { background: #14141a; border-color: #27272f; }
+  .btn { transition: all 0.15s; font-weight: 500; }
+  .btn-primary { background: #6366f1; color: #fff; }
+  .btn-primary:hover { background: #5b5fe6; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: #9a9aa6; }
+  .btn-ghost:hover { background: #16161c; color: #e6e6ea; }
+  .btn-secondary { background: #16161c; color: #e6e6ea; border: 1px solid #27272f; }
+  .btn-secondary:hover { background: #1c1c24; }
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+    background: #0a0a0e !important;
+    border: 1px solid #27272f !important;
+    color: #e6e6ea !important;
+    transition: border-color 0.15s, background 0.15s;
+    font-family: inherit;
+    box-sizing: border-box;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus {
+    outline: none !important;
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.1) !important;
+  }
+  /* Unified form field — same height/radius/padding across input/select/date/time */
+  form input:not([type="checkbox"]):not([type="radio"]),
+  form select {
+    height: 40px !important;
+    line-height: 40px !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100% !important;
+    box-sizing: border-box;
+    display: block;
+  }
+  /* Date/time inputs: force text vertical center on iOS */
+  form input[type="date"],
+  form input[type="time"],
+  form input[type="datetime-local"] {
+    line-height: normal !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left;
+  }
+  /* Make sure native indicator (icon) doesn't push text up */
+  form input[type="date"]::-webkit-date-and-time-value,
+  form input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
+    line-height: 40px;
+    height: 40px;
+    margin: 0;
+  }
+  form textarea {
+    padding: 10px 12px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+  /* Custom dropdown arrow for native select (since we removed appearance) */
+  form select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9aa6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    padding-right: 30px !important;
+  }
+  input[type="radio"] { accent-color: #6366f1; cursor: pointer; }
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #3a3a44;
+    border-radius: 5px;
+    background: #16161c;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  input[type="checkbox"]:hover { border-color: #6366f1; }
+  input[type="checkbox"]:checked {
+    background: #6366f1;
+    border-color: #6366f1;
+  }
+  input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px; top: 1px;
+    width: 5px; height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  input::placeholder, textarea::placeholder { color: #62626d; }
+  select option { background: #0e0e13; color: #e6e6ea; }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.7); cursor: pointer; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #27272f; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a44; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 8px;
+    color: #9a9aa6; cursor: pointer; transition: all 0.15s;
+    font-size: 14px; font-weight: 500;
+  }
+  .nav-item:hover { background: #14141a; color: #e6e6ea; }
+  .nav-item.active { background: #1c1c24; color: #e6e6ea; box-shadow: inset 2px 0 0 #6366f1; }
+  .label { display: block; font-size: 11px; font-weight: 600; color: #9a9aa6; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; border: 1px solid; }
+  .icon { width: 16px; height: 16px; stroke-width: 2; }
+  .icon-sm { width: 14px; height: 14px; stroke-width: 2; }
+  .icon-lg { width: 18px; height: 18px; stroke-width: 2; }
+  .icon-xl { width: 20px; height: 20px; stroke-width: 2; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: '▸'; margin-left: 6px; transition: transform 0.15s; display: inline-block; color: #62626d; }
+  details[open] > summary::after { transform: rotate(90deg); }
+
+  .mobile-nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 4px; border-radius: 10px;
+    color: #62626d; font-size: 10px; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .mobile-nav-item:hover, .mobile-nav-item:active { color: #e6e6ea; }
+  .mobile-nav-item.active { color: #818cf8; background: rgba(99,102,241,0.08); }
+  .mobile-nav-item .icon-lg { width: 22px; height: 22px; }
+
+  @media (max-width: 768px) {
+    main { padding: 72px 12px 90px !important; }
+    h1 { font-size: 1.4rem !important; }
+    .mobile-nav-item { font-size: 9px !important; padding: 6px 2px !important; }
+    .mobile-nav-item .icon-lg { width: 20px !important; height: 20px !important; }
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen">
+
+<div class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="hidden md:flex w-60 shrink-0 flex-col border-r border-line-muted bg-bg-900 px-3 py-5 sticky top-0 h-screen">
+    <div class="px-3 mb-6 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-500 flex items-center justify-center text-lg font-bold">G</div>
+      <div>
+        <div class="font-semibold text-sm">BOT Gungde</div>
+        <div class="text-xs text-ink-muted">Dashboard</div>
+      </div>
+    </div>
+
+    <nav class="space-y-1">
+      <div class="nav-item active" data-section="tasks" onclick="navTo('tasks')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Tugas
+      </div>
+      <div class="nav-item" data-section="notes" onclick="navTo('notes')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        Catatan
+      </div>
+      <div class="nav-item" data-section="sticker" onclick="navTo('sticker')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0v-3a2 2 0 00-2-2h-3M14 5L9 10M9 10l-5 5m0 0v3a2 2 0 002 2h3m-5-5l5 5"/></svg>
+        Stiker
+      </div>
+      <div class="nav-item" data-section="weather" onclick="navTo('weather')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999A5.002 5.002 0 005.1 9.5 4 4 0 003 15z"/></svg>
+        Cuaca
+      </div>
+      <div class="nav-item" data-section="berita" onclick="navTo('berita')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2M7 8h6M7 12h2m-2 4h2"/></svg>
+        Berita
+      </div>
+
+      <div class="border-t border-line-muted my-3 mx-3"></div>
+      <div class="nav-item text-ink-dim" data-section="upload" onclick="navTo('upload')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Upload
+      </div>
+      <div class="nav-item text-ink-dim" data-section="storage" onclick="navTo('storage')">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zM4 12h16M9 4v16"/></svg>
+        Storage
+      </div>
+    </nav>
+
+    <div class="mt-auto px-3">
+      <div class="card p-3 text-xs">
+        <div class="flex items-center gap-2 mb-1">
+          <div id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></div>
+          <span id="status-text" class="font-medium">Connecting…</span>
+        </div>
+        <div class="text-ink-dim text-[10px]" id="status-meta">—</div>
+      </div>
+      <button onclick="refreshAll()" class="btn btn-ghost w-full mt-2 px-3 py-2 rounded-lg text-xs flex items-center gap-2 justify-center">
+        <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Refresh data
+      </button>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOPBAR -->
+  <div class="md:hidden fixed top-0 left-0 right-0 z-30 bg-bg-900/95 backdrop-blur-md border-b border-line-muted px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-sm font-bold">G</div>
+      <span class="font-semibold text-sm">BOT Gungde</span>
+    </div>
+    <div id="mobile-status" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-bg-800/80 text-xs">
+      <div id="mobile-status-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></div>
+      <span id="mobile-status-text" class="text-ink-muted">…</span>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-bg-900/95 backdrop-blur-md border-t border-line-muted" style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="grid grid-cols-7 px-1 py-1">
+      <button onclick="navTo('tasks')" data-section="tasks" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span>Tugas</span>
+      </button>
+      <button onclick="navTo('notes')" data-section="notes" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        <span>Catatan</span>
+      </button>
+      <button onclick="navTo('sticker')" data-section="sticker" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0v-3a2 2 0 00-2-2h-3M14 5L9 10M9 10l-5 5m0 0v3a2 2 0 002 2h3m-5-5l5 5"/></svg>
+        <span>Stiker</span>
+      </button>
+      <button onclick="navTo('weather')" data-section="weather" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999A5.002 5.002 0 005.1 9.5 4 4 0 003 15z"/></svg>
+        <span>Cuaca</span>
+      </button>
+      <button onclick="navTo('berita')" data-section="berita" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2M7 8h6M7 12h2m-2 4h2"/></svg>
+        <span>Berita</span>
+      </button>
+      <button onclick="navTo('upload')" data-section="upload" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <span>Upload</span>
+      </button>
+      <button onclick="navTo('storage')" data-section="storage" class="mobile-nav-item">
+        <svg class="icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zM4 12h16M9 4v16"/></svg>
+        <span>Storage</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="flex-1 min-w-0 px-4 md:px-8 py-6 md:py-8 pt-20 md:pt-8 max-w-6xl mx-auto w-full">
+
+    <!-- QR CARD -->
+    <div id="qr-card" class="hidden mb-6 card p-6 relative overflow-hidden" style="background: linear-gradient(135deg, rgba(251,191,36,0.08) 0%, rgba(99,102,241,0.05) 100%); border-color: rgba(251,191,36,0.3);">
+      <div class="absolute top-0 right-0 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+      <div class="relative flex flex-col md:flex-row items-center gap-6">
+        <div class="bg-white p-4 rounded-xl shadow-2xl"><canvas id="qr-canvas"></canvas></div>
+        <div class="flex-1 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-semibold mb-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            BUTUH LOGIN
+          </div>
+          <h2 class="text-xl font-bold mb-1.5">Hubungkan WhatsApp</h2>
+          <p class="text-sm text-ink-muted mb-3">Scan QR ini buat ngebangunin bot-mu.</p>
+          <ol class="text-sm space-y-1.5 text-left inline-block">
+            <li class="flex items-start gap-2"><span class="text-indigo-400 font-bold">1.</span><span>Buka WhatsApp di HP</span></li>
+            <li class="flex items-start gap-2"><span class="text-indigo-400 font-bold">2.</span><span>Menu → <b>Linked Devices</b></span></li>
+            <li class="flex items-start gap-2"><span class="text-indigo-400 font-bold">3.</span><span>Tap <b>Link a Device</b> → scan</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== SECTION: TASKS ============== -->
+    <section data-page="tasks" class="page animate-fade-in">
+      <header class="mb-6">
+        <div class="text-xs text-ink-dim uppercase tracking-wider mb-1" id="greeting">Halo</div>
+        <h1 class="text-2xl md:text-3xl font-bold mb-1">Tugas</h1>
+        <p class="text-sm text-ink-muted">Kelola reminder & deadline yang dikirim ke WhatsApp.</p>
+      </header>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div class="card p-4">
+          <div class="text-xs text-ink-muted uppercase tracking-wider mb-1">Total</div>
+          <div class="text-2xl font-semibold" id="stat-total">0</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs text-ink-muted uppercase tracking-wider mb-1">Pending</div>
+          <div class="text-2xl font-semibold text-amber-300" id="stat-pending">0</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs text-ink-muted uppercase tracking-wider mb-1">Hari ini</div>
+          <div class="text-2xl font-semibold text-cyan-300" id="stat-today">0</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs text-ink-muted uppercase tracking-wider mb-1">Selesai</div>
+          <div class="text-2xl font-semibold text-emerald-300" id="stat-done">0</div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-5">
+
+        <!-- Form -->
+        <div class="lg:col-span-2 card p-5 h-fit lg:sticky lg:top-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold" id="task-form-title">Tambah tugas</h2>
+            <button id="cancel-edit-task" onclick="resetTaskForm()" class="hidden btn btn-ghost px-2 py-1 rounded text-xs">Batal edit</button>
+          </div>
+
+          <form id="task-form" class="space-y-3.5">
+            <input type="hidden" id="f-id" />
+            <div>
+              <label class="label">Judul *</label>
+              <input id="f-title" required placeholder="Mis. Tugas Algoritma" class="w-full rounded-md px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="label">Deskripsi</label>
+              <textarea id="f-description" rows="5" placeholder="Detail panjang silakan, semua tersimpan..." class="w-full rounded-md px-3 py-2 text-sm resize-y"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="min-w-0">
+                <label class="label">Mode</label>
+                <select id="f-mode">
+                  <option value="offline">Offline</option>
+                  <option value="online">Online</option>
+                  <option value="vclass">Vclass</option>
+                </select>
+              </div>
+              <div class="min-w-0">
+                <label class="label">Repeat</label>
+                <select id="f-repeat">
+                  <option value="once">Once</option>
+                  <option value="daily">Daily</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="label">Tgl deadline *</label>
+              <input id="f-deadline-date" type="date" required />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="min-w-0">
+                <label class="label">Jam deadline</label>
+                <input id="f-deadline-time" type="time" value="23:59" />
+              </div>
+              <div class="min-w-0">
+                <label class="label">Jam reminder *</label>
+                <input id="f-remind-time" type="time" required />
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <label class="label !mb-0">Tujuan chat *</label>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="toggleAllTaskChats(true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="toggleAllTaskChats(false)" class="text-ink-muted hover:text-ink">Reset</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="scanChats(this)" class="text-indigo-400 hover:text-indigo-300">Scan</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="clearAllChats(event)" class="text-rose-400 hover:text-rose-300">Hapus</button>
+                </div>
+              </div>
+              <div class="card overflow-hidden">
+                <input id="f-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderTaskChatList()" />
+                <div id="f-chat-list" class="max-h-64 overflow-y-auto p-1.5 space-y-0.5"></div>
+              </div>
+              <div class="text-[11px] text-ink-dim mt-2" id="f-chat-summary">Belum dipilih</div>
+              <input type="hidden" id="f-chat-id" />
+            </div>
+            <button type="submit" class="btn btn-primary w-full py-2.5 rounded-md text-sm">Simpan tugas</button>
+          </form>
+        </div>
+
+        <!-- List -->
+        <div class="lg:col-span-3 card p-5">
+          <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
+            <h2 class="text-base font-semibold">Daftar tugas</h2>
+            <div class="flex items-center gap-2">
+              <input id="search" oninput="renderTasks()" placeholder="Cari…" class="rounded-md px-3 py-1.5 text-sm w-36" />
+              <select id="filter" onchange="renderTasks()" class="rounded-md px-2 py-1.5 text-sm">
+                <option value="pending">Pending</option>
+                <option value="done">Selesai</option>
+                <option value="all">Semua</option>
+              </select>
+            </div>
+          </div>
+          <div id="task-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: NOTES ============== -->
+    <section data-page="notes" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <h1 class="text-2xl font-semibold mb-1">Catatan</h1>
+        <p class="text-sm text-ink-muted">Simpan ide cepat. Bisa juga lewat WA: <code class="text-indigo-300">.note isi</code>, lihat <code class="text-indigo-300">.notes</code>, hapus <code class="text-indigo-300">.delnote n</code>.</p>
+      </header>
+
+      <div class="grid lg:grid-cols-5 gap-5">
+        <div class="lg:col-span-2 card p-5 h-fit lg:sticky lg:top-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold" id="note-form-title">Catatan baru</h2>
+            <button id="cancel-edit-note" onclick="resetNoteForm()" class="hidden btn btn-ghost px-2 py-1 rounded text-xs">Batal edit</button>
+          </div>
+          <form id="note-form" class="space-y-3.5">
+            <input type="hidden" id="n-id" />
+            <div>
+              <label class="label">Isi catatan *</label>
+              <textarea id="n-content" rows="8" required placeholder="Tulis apapun di sini…" class="w-full rounded-md px-3 py-2 text-sm resize-y"></textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <label class="label !mb-0">Kaitkan ke chat <span class="text-ink-dim normal-case font-normal">(opsional)</span></label>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="togglePickerAll('n', true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="togglePickerAll('n', false)" class="text-ink-muted hover:text-ink">Reset</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="scanChats(this)" class="text-indigo-400 hover:text-indigo-300">Scan</button>
+                </div>
+              </div>
+              <div class="card overflow-hidden">
+                <input id="n-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderPicker('n')" />
+                <div id="n-chat-list" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5"></div>
+              </div>
+              <div class="text-[11px] text-ink-dim mt-2" id="n-chat-summary">Tidak dipilih (opsional)</div>
+              <div class="text-[11px] text-ink-dim mt-1">Catatan muncul di <code class="text-indigo-300">.notes</code> chat yang dipilih.</div>
+            </div>
+            <button type="submit" class="btn btn-primary w-full py-2.5 rounded-md text-sm">Simpan catatan</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-3 card p-5">
+          <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
+            <h2 class="text-base font-semibold">Semua catatan</h2>
+            <input id="note-search" oninput="renderNotes()" placeholder="Cari…" class="rounded-md px-3 py-1.5 text-sm w-36" />
+          </div>
+          <div id="note-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: STICKER ============== -->
+    <section data-page="sticker" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <h1 class="text-2xl font-semibold mb-1">Stiker teks</h1>
+        <p class="text-sm text-ink-muted">Generate stiker dari teks atau emoji. Auto-fit ukuran, multi-line, kirim langsung ke chat WA.</p>
+      </header>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <form id="sticker-form" class="space-y-4">
+            <div>
+              <label class="label">Teks / emoji</label>
+              <textarea id="s-text" rows="4" required placeholder="Contoh: Selamat pagi 🌞" class="w-full rounded-md px-3 py-2 text-sm resize-y" oninput="debouncedPreview()"></textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <label class="label !mb-0">Kirim ke chat *</label>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="togglePickerAll('s', true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="togglePickerAll('s', false)" class="text-ink-muted hover:text-ink">Reset</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="scanChats(this)" class="text-indigo-400 hover:text-indigo-300">Scan</button>
+                </div>
+              </div>
+              <div class="card overflow-hidden">
+                <input id="s-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderPicker('s')" />
+                <div id="s-chat-list" class="max-h-48 overflow-y-auto p-1.5 space-y-0.5"></div>
+              </div>
+              <div class="text-[11px] text-ink-dim mt-2" id="s-chat-summary">Belum dipilih</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="previewSticker()" class="btn btn-secondary flex-1 py-2.5 rounded-md text-sm">Preview</button>
+              <button type="submit" class="btn btn-primary flex-1 py-2.5 rounded-md text-sm">Kirim ke WA</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card p-5">
+          <div class="label mb-3">Preview</div>
+          <div class="aspect-square bg-bg-800 rounded-md flex items-center justify-center overflow-hidden border border-line-muted">
+            <img id="s-preview" class="max-w-full max-h-full hidden" />
+            <div id="s-preview-empty" class="text-ink-dim text-sm text-center px-4">
+              Ketik teks lalu klik <span class="text-ink-muted">Preview</span><br/>
+              <span class="text-xs">Stiker 512×512 px, auto-fit</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: WEATHER ============== -->
+    <section data-page="weather" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <h1 class="text-2xl font-semibold mb-1">Cuaca</h1>
+        <p class="text-sm text-ink-muted">Cek cuaca dari OpenWeather. Bisa langsung kirim hasil ke chat WA.</p>
+      </header>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <form id="weather-form" class="space-y-4">
+            <div>
+              <label class="label">Kota</label>
+              <input id="w-city" required placeholder="Mis. Denpasar" class="w-full rounded-md px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="label">Hari</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="card p-3 cursor-pointer hover:bg-bg-800 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                  <input type="radio" name="w-day" value="today" checked class="hidden" />
+                  <div class="text-sm font-medium">Sekarang</div>
+                  <div class="text-xs text-ink-muted">Cuaca real-time</div>
+                </label>
+                <label class="card p-3 cursor-pointer hover:bg-bg-800 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+                  <input type="radio" name="w-day" value="tomorrow" class="hidden" />
+                  <div class="text-sm font-medium">Besok</div>
+                  <div class="text-xs text-ink-muted">Prediksi Besok</div>
+                </label>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <label class="label !mb-0">Kirim ke chat <span class="text-ink-dim normal-case font-normal">(opsional)</span></label>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="togglePickerAll('w', true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="togglePickerAll('w', false)" class="text-ink-muted hover:text-ink">Reset</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="scanChats(this)" class="text-indigo-400 hover:text-indigo-300">Scan</button>
+                </div>
+              </div>
+              <div class="card overflow-hidden">
+                <input id="w-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderPicker('w')" />
+                <div id="w-chat-list" class="max-h-48 overflow-y-auto p-1.5 space-y-0.5"></div>
+              </div>
+              <div class="text-[11px] text-ink-dim mt-2" id="w-chat-summary">Tidak dipilih (opsional)</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="previewWeather()" class="btn btn-secondary flex-1 py-2.5 rounded-md text-sm">Cek</button>
+              <button type="submit" class="btn btn-primary flex-1 py-2.5 rounded-md text-sm">Cek & kirim ke WA</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card p-5">
+          <div class="label mb-3">Hasil</div>
+          <div id="w-result" class="text-sm text-ink-muted">
+            Belum ada query.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: BERITA ============== -->
+    <section data-page="berita" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <h1 class="text-2xl font-semibold mb-1">Berita</h1>
+        <p class="text-sm text-ink-muted">Ambil berita terkini dari Google News, kirim ke chat WA, atau jadwalkan otomatis.</p>
+      </header>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <!-- KIRIM/PREVIEW -->
+        <div class="card p-5">
+          <div class="label mb-3">Kirim sekarang</div>
+          <div class="space-y-4">
+            <div>
+              <label class="label">Kategori / keyword</label>
+              <input id="b-category" placeholder="umum, teknologi, olahraga, atau keyword bebas" class="w-full rounded-md px-3 py-2 text-sm" value="umum" />
+              <div class="text-[11px] text-ink-dim mt-1">Preset: umum, teknologi, olahraga, bisnis, hiburan, sains, kesehatan, nasional, dunia. Atau ketik bebas (mis. "neurosains").</div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <label class="label !mb-0">Kirim ke chat <span class="text-ink-dim normal-case font-normal">(opsional)</span></label>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="togglePickerAll('b', true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="togglePickerAll('b', false)" class="text-ink-muted hover:text-ink">Reset</button>
+                  <span class="text-ink-dim">·</span>
+                  <button type="button" onclick="scanChats(this)" class="text-indigo-400 hover:text-indigo-300">Scan</button>
+                </div>
+              </div>
+              <div class="card overflow-hidden">
+                <input id="b-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderPicker('b')" />
+                <div id="b-chat-list" class="max-h-48 overflow-y-auto p-1.5 space-y-0.5"></div>
+              </div>
+              <div class="text-[11px] text-ink-dim mt-2" id="b-chat-summary">Tidak dipilih (preview saja)</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="previewBerita()" class="btn btn-secondary flex-1 py-2.5 rounded-md text-sm">Preview</button>
+              <button type="button" onclick="sendBerita()" class="btn btn-primary flex-1 py-2.5 rounded-md text-sm">Kirim ke WA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- HASIL -->
+        <div class="card p-5">
+          <div class="label mb-3">Hasil preview</div>
+          <div id="b-result" class="text-sm text-ink-muted break-words">Belum ada preview.</div>
+        </div>
+      </div>
+
+      <!-- JADWAL OTOMATIS -->
+      <div class="card p-5 mt-5">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <div>
+            <div class="label !mb-0">Jadwal otomatis</div>
+            <div class="text-xs text-ink-muted mt-0.5">Bot akan kirim berita otomatis pada jam yang kamu tentukan.</div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-4 gap-3 mb-4">
+          <div>
+            <label class="label">Jam (HH:mm)</label>
+            <input id="bs-time" type="time" class="w-full rounded-md px-3 py-2 text-sm" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="label">Kategori / keyword</label>
+            <input id="bs-category" placeholder="mis. umum, teknologi, neurosains" class="w-full rounded-md px-3 py-2 text-sm" value="umum" />
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="addBeritaSchedule()" class="btn btn-primary w-full py-2.5 rounded-md text-sm">+ Tambah jadwal</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+            <label class="label !mb-0">Kirim ke chat</label>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <button type="button" onclick="togglePickerAll('bs', true)" class="text-indigo-400 hover:text-indigo-300">Pilih semua</button>
+              <span class="text-ink-dim">·</span>
+              <button type="button" onclick="togglePickerAll('bs', false)" class="text-ink-muted hover:text-ink">Reset</button>
+            </div>
+          </div>
+          <div class="card overflow-hidden">
+            <input id="bs-chat-search" placeholder="Cari chat…" class="!border-0 !border-b !border-line-muted !rounded-none w-full px-3 py-2 text-xs" style="background: transparent !important;" oninput="renderPicker('bs')" />
+            <div id="bs-chat-list" class="max-h-48 overflow-y-auto p-1.5 space-y-0.5"></div>
+          </div>
+          <div class="text-[11px] text-ink-dim mt-2" id="bs-chat-summary">Belum ada chat dipilih</div>
+        </div>
+
+        <div class="border-t border-line-muted my-5"></div>
+
+        <div class="label mb-2">Jadwal aktif</div>
+        <div id="b-schedules" class="space-y-2 text-sm text-ink-muted">Memuat…</div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: UPLOAD ============== -->
+    <section data-page="upload" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <h1 class="text-2xl font-semibold mb-1">Upload</h1>
+        <p class="text-sm text-ink-muted">Upload gambar.</p>
+      </header>
+
+      <div id="upload-zone" class="card p-8 border-2 border-dashed border-line cursor-pointer hover:border-indigo-500/50 hover:bg-bg-800/50 transition"
+           ondragover="event.preventDefault(); this.classList.add('border-indigo-500','bg-indigo-500/5')"
+           ondragleave="this.classList.remove('border-indigo-500','bg-indigo-500/5')"
+           ondrop="event.preventDefault(); this.classList.remove('border-indigo-500','bg-indigo-500/5'); handleUpload(event.dataTransfer.files[0])"
+           onclick="document.getElementById('upload-input').click()">
+        <input type="file" id="upload-input" class="hidden" accept="image/*" onchange="handleUpload(this.files[0])" />
+        <div class="text-center">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-bg-800 flex items-center justify-center">
+            <svg class="icon-xl text-ink-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          </div>
+          <div class="font-medium text-sm">Klik atau drag image ke sini</div>
+          <div class="text-xs text-ink-dim mt-1">Auto-compress jadi JPEG, max 1600px</div>
+        </div>
+      </div>
+      <div id="upload-result" class="hidden mt-4 card p-4 border-emerald-700/40 bg-emerald-500/5">
+        <div class="text-xs font-medium text-emerald-300 mb-2">Tersimpan di Mini PC</div>
+        <div class="flex items-center gap-2 bg-bg-800 rounded-md px-3 py-2">
+          <code id="upload-path" class="flex-1 text-xs text-ink font-mono break-all select-all"></code>
+          <button onclick="copyPath()" class="btn btn-ghost px-2 py-1 rounded text-xs whitespace-nowrap">Copy</button>
+        </div>
+        <div class="text-[11px] text-ink-dim mt-2">Paste perintah ini ke chat Claude.</div>
+      </div>
+    </section>
+
+    <!-- ============== SECTION: STORAGE ============== -->
+    <section data-page="storage" class="page hidden animate-fade-in">
+      <header class="mb-6">
+        <div class="text-xs text-ink-dim uppercase tracking-wider mb-1">Server</div>
+        <h1 class="text-2xl md:text-3xl font-bold mb-1">Storage</h1>
+        <p class="text-sm text-ink-muted">Pemakaian memori bot di Mini PC.</p>
+      </header>
+
+      <div class="card p-5 mb-4">
+        <div class="flex items-baseline justify-between mb-3">
+          <span class="text-sm text-ink-muted">Total memori terpakai</span>
+          <span id="storage-total" class="text-xl font-semibold text-ink">— KB</span>
+        </div>
+        <div class="h-3 bg-bg-800 rounded-full overflow-hidden flex">
+          <div id="storage-bar-tasks"   class="h-full bg-indigo-500 transition-all" style="width: 0%"></div>
+          <div id="storage-bar-notes"   class="h-full bg-emerald-500 transition-all" style="width: 0%"></div>
+          <div id="storage-bar-chats"   class="h-full bg-cyan-500 transition-all" style="width: 0%"></div>
+          <div id="storage-bar-uploads" class="h-full bg-amber-500 transition-all" style="width: 0%"></div>
+        </div>
+        <div class="mt-3 text-xs grid grid-cols-2 gap-y-1.5 gap-x-4">
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-500"></span><span class="text-ink-muted flex-1">Tasks</span><span id="storage-tasks" class="font-mono text-ink">—</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-ink-muted flex-1">Notes</span><span id="storage-notes" class="font-mono text-ink">—</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-500"></span><span class="text-ink-muted flex-1">Chats</span><span id="storage-chats" class="font-mono text-ink">—</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-ink-muted flex-1">Uploads</span><span id="storage-uploads" class="font-mono text-ink">—</span></div>
+        </div>
+      </div>
+
+      <button onclick="downloadBackupAll()" class="btn btn-primary w-full sm:w-auto px-4 py-2.5 rounded-md text-sm">
+        ⬇️ Download backup (.json)
+      </button>
+      <span class="text-xs text-ink-dim ml-2">tasks + notes + chats</span>
+    </section>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-6 right-6 hidden card px-4 py-3 text-sm shadow-2xl z-50 animate-fade-in"></div>
+
+<script>
+let tasks = [], chats = [], notes = []
+let currentSection = 'tasks'
+
+const $ = (id) => document.getElementById(id)
+const escapeHtml = (s) => String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
+const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;')
+
+function toast(msg, type='info') {
+  const t = $('toast')
+  const colors = { info: 'text-ink', success: 'text-emerald-300', error: 'text-rose-300' }
+  t.className = `fixed bottom-6 right-6 card px-4 py-3 text-sm shadow-2xl z-50 animate-fade-in ${colors[type]}`
+  t.textContent = msg
+  t.classList.remove('hidden')
+  clearTimeout(t._timer)
+  t._timer = setTimeout(() => t.classList.add('hidden'), 3000)
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts })
+  if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || r.statusText)
+  return r.json()
+}
+
+function navTo(section) {
+  currentSection = section
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('hidden', p.dataset.page !== section))
+  document.querySelectorAll('.nav-item, .mobile-nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === section))
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
+// ============== STATUS ==============
+async function loadStatus() {
+  try {
+    const s = await api('/api/status')
+    const dot = $('status-dot'), text = $('status-text'), meta = $('status-meta')
+    const mDot = $('mobile-status-dot'), mText = $('mobile-status-text')
+    if (s.online) {
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse-soft'
+      text.textContent = 'Online'
+      text.className = 'font-medium text-emerald-300'
+      meta.textContent = s.lastReady ? 'Sejak ' + new Date(s.lastReady).toLocaleString('id-ID') : ''
+      if (mDot) mDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft'
+      if (mText) { mText.textContent = 'Online'; mText.className = 'text-emerald-300 font-medium' }
+      $('qr-card').classList.add('hidden')
+    } else {
+      dot.className = 'w-2 h-2 rounded-full bg-rose-500'
+      text.textContent = 'Offline'
+      text.className = 'font-medium text-rose-300'
+      meta.textContent = s.qr ? 'Menunggu QR scan' : ''
+      if (mDot) mDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500'
+      if (mText) { mText.textContent = 'Offline'; mText.className = 'text-rose-300 font-medium' }
+      if (s.qr) {
+        $('qr-card').classList.remove('hidden')
+        QRCode.toCanvas($('qr-canvas'), s.qr, { width: 200, margin: 1 })
+      }
+    }
+  } catch (e) { console.error(e) }
+}
+
+// ============== CHATS ==============
+async function loadChats() {
+  chats = await api('/api/chats')
+  const sorted = [...chats].sort((a,b) => (a.isGroup === b.isGroup ? a.name.localeCompare(b.name) : a.isGroup ? -1 : 1))
+  document.querySelectorAll('.chat-select').forEach(sel => {
+    const cur = sel.value
+    const placeholder = sel.querySelector('option[value=""]')?.textContent || '— pilih —'
+    sel.innerHTML = `<option value="">${placeholder}</option>` +
+      sorted.map(c => `<option value="${escapeAttr(c.id)}">${c.isGroup ? '👥 ' : '👤 '}${escapeHtml(c.name)}</option>`).join('')
+    sel.value = cur
+  })
+  renderAllPickers()
+}
+
+// ----- Generic multi-chat picker (reusable) -----
+const pickers = {
+  f:  { sel: new Set(), allowEmpty: false }, // Task
+  n:  { sel: new Set(), allowEmpty: true  }, // Note (opsional)
+  s:  { sel: new Set(), allowEmpty: false }, // Sticker
+  w:  { sel: new Set(), allowEmpty: true  }, // Weather (opsional)
+  b:  { sel: new Set(), allowEmpty: true  }, // Berita - kirim manual (opsional)
+  bs: { sel: new Set(), allowEmpty: false }  // Berita - schedule (wajib)
+}
+function renderPicker(prefix) {
+  const p = pickers[prefix]; if (!p) return
+  const search = ($(`${prefix}-chat-search`)?.value || '').toLowerCase()
+  const sorted = [...chats].sort((a,b) => (a.isGroup === b.isGroup ? a.name.localeCompare(b.name) : a.isGroup ? -1 : 1))
+  const filtered = sorted.filter(c => !search || c.name.toLowerCase().includes(search))
+  const wrap = $(`${prefix}-chat-list`); if (!wrap) return
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="text-center text-ink-dim text-xs py-3">Tidak ada chat. Klik "Scan" di atas.</div>`
+  } else {
+    wrap.innerHTML = filtered.map(c => `
+      <label class="flex items-center gap-2 px-2 py-1.5 hover:bg-bg-800 rounded cursor-pointer text-sm">
+        <input type="checkbox" value="${escapeAttr(c.id)}" ${p.sel.has(c.id) ? 'checked' : ''} onchange="onPickerToggle('${prefix}', this)" />
+        <span class="truncate">${c.isGroup ? '👥' : '👤'} ${escapeHtml(c.name)}</span>
+      </label>`).join('')
+  }
+  updatePickerSummary(prefix)
+}
+function onPickerToggle(prefix, cb) {
+  const p = pickers[prefix]
+  if (cb.checked) p.sel.add(cb.value)
+  else p.sel.delete(cb.value)
+  updatePickerSummary(prefix)
+}
+function togglePickerAll(prefix, on) {
+  const p = pickers[prefix]
+  if (on) chats.forEach(c => p.sel.add(c.id))
+  else p.sel.clear()
+  renderPicker(prefix)
+}
+function updatePickerSummary(prefix) {
+  const p = pickers[prefix]
+  const summary = $(`${prefix}-chat-summary`); if (!summary) return
+  if (p.sel.size === 0) {
+    summary.textContent = p.allowEmpty ? 'Tidak dipilih (opsional)' : 'Belum dipilih'
+    summary.className = 'text-[11px] text-ink-dim mt-2'
+  } else if (p.sel.size === 1) {
+    summary.textContent = '✓ ' + chatName([...p.sel][0])
+    summary.className = 'text-[11px] text-emerald-300 mt-2 truncate'
+  } else {
+    summary.textContent = `✓ ${p.sel.size} chat dipilih`
+    summary.className = 'text-[11px] text-emerald-300 mt-2 font-medium'
+  }
+}
+function renderAllPickers() {
+  Object.keys(pickers).forEach(renderPicker)
+}
+// backward-compat alias used elsewhere in code
+const taskChatSel = pickers.f.sel
+function renderTaskChatList() { renderPicker('f') }
+function toggleAllTaskChats(on) { togglePickerAll('f', on) }
+
+function chatName(id) {
+  const c = chats.find(x => x.id === id)
+  return c ? c.name : (id || '—')
+}
+
+async function scanChats(btn) {
+  const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = 'Scanning…'
+  try {
+    const r = await api('/api/chats/scan', { method: 'POST' })
+    await loadChats()
+    toast(`Scan ${r.count} chat`, 'success')
+  } catch (e) { toast(e.message, 'error') }
+  finally { btn.innerHTML = old; btn.disabled = false }
+}
+async function clearAllChats(e) {
+  e?.stopPropagation()
+  if (!confirm('Hapus seluruh daftar kontak/chat dari dashboard?\n\nDaftar akan terisi lagi otomatis saat ada pesan masuk, atau klik Scan untuk full refresh.')) return
+  try {
+    await api('/api/chats', { method: 'DELETE' })
+    Object.values(pickers).forEach(p => p.sel.clear())
+    await loadChats()
+    toast('Daftar kontak dihapus', 'success')
+  } catch (err) { toast(err.message, 'error') }
+}
+
+// ============== TASKS ==============
+async function loadTasks() {
+  tasks = await api('/api/tasks')
+  renderTasks()
+}
+
+function modeBadge(mode) {
+  const map = {
+    offline: 'border-blue-700/50 bg-blue-500/10 text-blue-300',
+    online:  'border-purple-700/50 bg-purple-500/10 text-purple-300',
+    vclass:  'border-pink-700/50 bg-pink-500/10 text-pink-300'
+  }
+  return map[mode] || map.offline
+}
+
+function deadlineMeta(t) {
+  if (t.done) return { color: 'text-emerald-400', label: 'Selesai' }
+  const d = new Date(`${t.deadline_date}T${t.deadline_time || '23:59'}:00`)
+  const diff = d - new Date()
+  const h = diff / 3600000
+  if (diff < 0) return { color: 'text-rose-400', label: 'Lewat' }
+  if (h < 6)  return { color: 'text-rose-300', label: `${Math.round(h*60)} mnt lagi` }
+  if (h < 24) return { color: 'text-amber-300', label: `${Math.round(h)} jam lagi` }
+  return { color: 'text-cyan-300', label: `${Math.round(h/24)} hari lagi` }
+}
+
+function renderTasks() {
+  const filter = $('filter').value
+  const search = $('search').value.toLowerCase()
+  let list = tasks
+  if (filter === 'pending') list = list.filter(t => !t.done)
+  else if (filter === 'done') list = list.filter(t => t.done)
+  if (search) list = list.filter(t =>
+    (t.title||'').toLowerCase().includes(search) ||
+    (t.description||'').toLowerCase().includes(search) ||
+    (t.chatIds || []).some(c => chatName(c).toLowerCase().includes(search))
+  )
+
+  const today = new Date().toISOString().slice(0,10)
+  $('stat-total').textContent = tasks.length
+  $('stat-pending').textContent = tasks.filter(t => !t.done).length
+  $('stat-done').textContent = tasks.filter(t => t.done).length
+  $('stat-today').textContent = tasks.filter(t => !t.done && t.deadline_date === today).length
+
+  const wrap = $('task-list')
+  if (!list.length) {
+    wrap.innerHTML = `
+      <div class="text-center py-16 px-4">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bg-800 flex items-center justify-center text-2xl">📋</div>
+        <div class="font-medium text-sm mb-1">Belum ada tugas</div>
+        <div class="text-xs text-ink-dim">Tambah dari form di samping atau ketik <code class="text-indigo-300">.tugas</code> di WhatsApp.</div>
+      </div>`
+    return
+  }
+  wrap.innerHTML = list.map(t => {
+    const ds = deadlineMeta(t)
+    const desc = (t.description || '').trim()
+    const showExpand = desc.length > 140
+    return `
+    <div class="card card-hover p-4 ${t.done ? 'opacity-60' : ''}">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap mb-1.5">
+            <h3 class="font-semibold text-sm ${t.done ? 'line-through' : ''}">${escapeHtml(t.title)}</h3>
+            <span class="badge ${modeBadge(t.mode)}">${t.mode}</span>
+            ${t.repeat === 'daily' ? '<span class="badge border-violet-700/50 bg-violet-500/10 text-violet-300">daily</span>' : ''}
+            <span class="badge border-zinc-700 bg-zinc-800/50 text-ink-muted ${ds.color}">${ds.label}</span>
+          </div>
+          ${desc ? (showExpand ?
+            `<details class="text-xs text-ink-muted mb-2"><summary class="cursor-pointer hover:text-ink whitespace-pre-wrap">${escapeHtml(desc.slice(0,140))}…</summary><div class="mt-1.5 whitespace-pre-wrap">${escapeHtml(desc)}</div></details>`
+            : `<p class="text-xs text-ink-muted mb-2 whitespace-pre-wrap">${escapeHtml(desc)}</p>`)
+            : ''}
+          <div class="flex items-center gap-3 flex-wrap text-[11px] text-ink-dim">
+            <span>🗓️ <span class="font-mono">${t.deadline_date}</span></span>
+            <span>⏱️ <span class="font-mono">${t.deadline_time}</span></span>
+            <span>·</span>
+            <span>Reminder <span class="font-mono">${t.remind_time}</span></span>
+            <span>·</span>
+            <span class="truncate">→ ${escapeHtml((t.chatIds || []).map(chatName).join(', ') || '—')}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="toggleTaskDone('${t.id}', ${!t.done})" title="${t.done?'Pending':'Selesai'}" class="btn btn-ghost p-1.5 rounded">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${t.done?'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6':'M5 13l4 4L19 7'}"/></svg>
+          </button>
+          <button onclick="editTask('${t.id}')" title="Edit" class="btn btn-ghost p-1.5 rounded">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+          <button onclick="deleteTask('${t.id}')" title="Hapus" class="btn btn-ghost p-1.5 rounded hover:text-rose-400">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`
+  }).join('')
+}
+
+function resetTaskForm() {
+  $('task-form').reset()
+  $('f-id').value = ''
+  $('f-deadline-time').value = '23:59'
+  $('task-form-title').textContent = 'Tambah tugas'
+  $('cancel-edit-task').classList.add('hidden')
+  pickers.f.sel.clear()
+  renderPicker('f')
+}
+function editTask(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return
+  $('f-id').value = t.id
+  $('f-title').value = t.title
+  $('f-description').value = t.description || ''
+  $('f-mode').value = t.mode
+  $('f-repeat').value = t.repeat
+  $('f-deadline-date').value = t.deadline_date
+  $('f-deadline-time').value = t.deadline_time
+  $('f-remind-time').value = t.remind_time
+  pickers.f.sel.clear()
+  ;(t.chatIds || []).forEach(id => pickers.f.sel.add(id))
+  renderPicker('f')
+  $('task-form-title').textContent = 'Edit tugas'
+  $('cancel-edit-task').classList.remove('hidden')
+  navTo('tasks')
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function toggleTaskDone(id, done) {
+  try { await api('/api/tasks/' + id, { method: 'PUT', body: JSON.stringify({ done }) }); loadTasks() }
+  catch (e) { toast(e.message, 'error') }
+}
+async function deleteTask(id) {
+  if (!confirm('Hapus tugas ini?')) return
+  try { await api('/api/tasks/' + id, { method: 'DELETE' }); toast('Dihapus', 'success'); loadTasks() }
+  catch (e) { toast(e.message, 'error') }
+}
+$('task-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const id = $('f-id').value
+  const chatIds = [...pickers.f.sel]
+  if (!chatIds.length) { toast('Pilih minimal 1 chat tujuan', 'error'); return }
+  const body = {
+    title: $('f-title').value,
+    description: $('f-description').value,
+    mode: $('f-mode').value,
+    repeat: $('f-repeat').value,
+    deadline_date: $('f-deadline-date').value,
+    deadline_time: $('f-deadline-time').value || '23:59',
+    remind_time: $('f-remind-time').value
+  }
+  try {
+    if (id) {
+      await api('/api/tasks/' + id, { method: 'PUT', body: JSON.stringify({ ...body, chatIds }) })
+      toast('Diupdate', 'success')
+    } else {
+      await api('/api/tasks', { method: 'POST', body: JSON.stringify({ ...body, chatIds }) })
+      toast(chatIds.length > 1 ? `Ditambah ke ${chatIds.length} chat` : 'Ditambahkan', 'success')
+    }
+    resetTaskForm()
+    loadTasks()
+  } catch (e) { toast(e.message, 'error') }
+})
+
+// ============== NOTES ==============
+async function loadNotes() {
+  notes = await api('/api/notes')
+  renderNotes()
+}
+
+function renderNotes() {
+  const search = ($('note-search').value || '').toLowerCase()
+  let list = [...notes].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt))
+  if (search) list = list.filter(n => (n.content||'').toLowerCase().includes(search))
+  const wrap = $('note-list')
+  if (!list.length) {
+    wrap.innerHTML = `
+      <div class="text-center py-16 px-4">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-bg-800 flex items-center justify-center text-2xl">📝</div>
+        <div class="font-medium text-sm mb-1">Belum ada catatan</div>
+        <div class="text-xs text-ink-dim">Tulis di form atau ketik <code class="text-indigo-300">.note &lt;isi&gt;</code> di WhatsApp.</div>
+      </div>`
+    return
+  }
+  wrap.innerHTML = list.map(n => `
+    <div class="card card-hover p-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(n.content)}</p>
+          <div class="text-[11px] text-ink-dim mt-2 flex items-center gap-2 flex-wrap">
+            <span class="font-mono">${new Date(n.createdAt).toLocaleString('id-ID')}</span>
+            ${(n.chatIds && n.chatIds.length) ? `<span>·</span><span class="truncate">→ ${escapeHtml(n.chatIds.map(chatName).join(', '))}</span>` : ''}
+            ${n.updatedAt ? `<span>·</span><span class="italic">edited</span>` : ''}
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="editNote('${n.id}')" title="Edit" class="btn btn-ghost p-1.5 rounded">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </button>
+          <button onclick="deleteNote('${n.id}')" title="Hapus" class="btn btn-ghost p-1.5 rounded hover:text-rose-400">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>`).join('')
+}
+
+function resetNoteForm() {
+  $('note-form').reset()
+  $('n-id').value = ''
+  $('note-form-title').textContent = 'Catatan baru'
+  $('cancel-edit-note').classList.add('hidden')
+  pickers.n.sel.clear()
+  renderPicker('n')
+}
+function editNote(id) {
+  const n = notes.find(x => x.id === id); if (!n) return
+  $('n-id').value = n.id
+  $('n-content').value = n.content
+  pickers.n.sel.clear()
+  ;(n.chatIds || []).forEach(id => pickers.n.sel.add(id))
+  renderPicker('n')
+  $('note-form-title').textContent = 'Edit catatan'
+  $('cancel-edit-note').classList.remove('hidden')
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function deleteNote(id) {
+  if (!confirm('Hapus catatan ini?')) return
+  try { await api('/api/notes/' + id, { method: 'DELETE' }); toast('Dihapus', 'success'); loadNotes() }
+  catch (e) { toast(e.message, 'error') }
+}
+$('note-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const id = $('n-id').value
+  const body = { content: $('n-content').value, chatIds: [...pickers.n.sel] }
+  try {
+    if (id) await api('/api/notes/' + id, { method: 'PUT', body: JSON.stringify(body) })
+    else await api('/api/notes', { method: 'POST', body: JSON.stringify(body) })
+    toast(id ? 'Diupdate' : 'Disimpan', 'success')
+    resetNoteForm()
+    loadNotes()
+  } catch (e) { toast(e.message, 'error') }
+})
+
+// ============== STICKER ==============
+let previewTimer = null
+function debouncedPreview() {
+  clearTimeout(previewTimer)
+  previewTimer = setTimeout(previewSticker, 500)
+}
+async function previewSticker() {
+  const text = $('s-text').value.trim()
+  if (!text) {
+    $('s-preview').classList.add('hidden')
+    $('s-preview-empty').classList.remove('hidden')
+    return
+  }
+  try {
+    const r = await api('/api/sticker/preview', { method: 'POST', body: JSON.stringify({ text }) })
+    $('s-preview').src = r.dataUrl
+    $('s-preview').classList.remove('hidden')
+    $('s-preview-empty').classList.add('hidden')
+  } catch (e) { toast(e.message, 'error') }
+}
+$('sticker-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const text = $('s-text').value.trim()
+  const chatIds = [...pickers.s.sel]
+  if (!text) { toast('Isi teks dulu', 'error'); return }
+  if (!chatIds.length) { toast('Pilih minimal 1 chat', 'error'); return }
+  try {
+    await Promise.all(chatIds.map(chatId =>
+      api('/api/sticker/send', { method: 'POST', body: JSON.stringify({ text, chatId }) })
+    ))
+    toast(chatIds.length > 1 ? `Terkirim ke ${chatIds.length} chat` : 'Stiker terkirim ke WA', 'success')
+  } catch (e) { toast(e.message, 'error') }
+})
+
+// ============== WEATHER ==============
+async function previewWeather() {
+  const city = $('w-city').value.trim()
+  const day = document.querySelector('input[name="w-day"]:checked').value
+  if (!city) { toast('Isi kota dulu', 'error'); return }
+  try {
+    const w = await api('/api/weather?city=' + encodeURIComponent(city) + '&day=' + day)
+    $('w-result').innerHTML = `<pre class="text-sm whitespace-pre-wrap font-mono text-ink">${escapeHtml(w.message)}</pre>`
+  } catch (e) {
+    $('w-result').innerHTML = `<div class="text-rose-300 text-sm">${escapeHtml(e.message)}</div>`
+  }
+}
+$('weather-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const city = $('w-city').value.trim()
+  const day = document.querySelector('input[name="w-day"]:checked').value
+  const chatIds = [...pickers.w.sel]
+  if (!city) { toast('Isi kota dulu', 'error'); return }
+  if (!chatIds.length) {
+    await previewWeather()
+    toast('Tidak ada chat dipilih, hanya preview', 'info')
+    return
+  }
+  try {
+    await Promise.all(chatIds.map(chatId =>
+      api('/api/weather/send', { method: 'POST', body: JSON.stringify({ city, day, chatId }) })
+    ))
+    toast(chatIds.length > 1 ? `Terkirim ke ${chatIds.length} chat` : 'Cuaca terkirim ke WA', 'success')
+    await previewWeather()
+  } catch (e) { toast(e.message, 'error') }
+})
+
+// ============== BERITA ==============
+async function previewBerita() {
+  const cat = ($('b-category').value || 'umum').trim()
+  $('b-result').textContent = 'Mengambil berita…'
+  try {
+    const r = await api('/api/news/preview?category=' + encodeURIComponent(cat))
+    if (!r.items || !r.items.length) {
+      $('b-result').textContent = 'Tidak ada berita ditemukan untuk: ' + cat
+      return
+    }
+    $('b-result').innerHTML = r.items.map((it, i) => {
+      let title = it.title
+      if (it.source && title.endsWith(' - ' + it.source)) {
+        title = title.slice(0, -(it.source.length + 3))
+      }
+      const time = beritaRelTime(it.pubDate)
+      const meta = [it.source, time].filter(Boolean).join(' · ')
+      return `<div class="mb-3 pb-3 border-b border-line-muted last:border-0 last:mb-0 last:pb-0">
+        <a href="${escapeAttr(it.link)}" target="_blank" rel="noopener" class="font-medium text-ink hover:text-indigo-300 transition-colors block">
+          ${i + 1}. ${escapeHtml(title)}
+        </a>
+        ${meta ? `<div class="text-xs text-ink-muted mt-1">${escapeHtml(meta)}</div>` : ''}
+      </div>`
+    }).join('')
+  } catch (e) {
+    $('b-result').innerHTML = `<div class="text-rose-300 text-sm">${escapeHtml(e.message)}</div>`
+  }
+}
+
+function beritaRelTime(s) {
+  if (!s) return ''
+  const d = new Date(s)
+  if (isNaN(d)) return ''
+  const min = Math.floor((Date.now() - d.getTime()) / 60000)
+  if (min < 1) return 'baru saja'
+  if (min < 60) return min + ' menit lalu'
+  const hr = Math.floor(min / 60)
+  if (hr < 24) return hr + ' jam lalu'
+  return Math.floor(hr / 24) + ' hari lalu'
+}
+
+async function sendBerita() {
+  const cat = ($('b-category').value || 'umum').trim()
+  const chatIds = [...pickers.b.sel]
+  if (!chatIds.length) {
+    toast('Pilih minimal satu chat dulu', 'error')
+    return
+  }
+  try {
+    const r = await api('/api/news/send', {
+      method: 'POST',
+      body: JSON.stringify({ category: cat, chatIds })
+    })
+    toast(chatIds.length > 1 ? `Terkirim ke ${chatIds.length} chat` : 'Berita terkirim ke WA', 'success')
+  } catch (e) { toast(e.message, 'error') }
+}
+
+async function loadBeritaSchedules() {
+  const wrap = $('b-schedules')
+  try {
+    const list = await api('/api/news/schedules')
+    if (!list.length) {
+      wrap.innerHTML = '<div class="text-ink-dim text-xs">Belum ada jadwal otomatis.</div>'
+      return
+    }
+    wrap.innerHTML = list.map(s => {
+      const names = (s.chatIds || []).map(id => {
+        const c = chats.find(x => x.id === id)
+        return c ? (c.isGroup ? '👥 ' : '👤 ') + c.name : id
+      }).join(', ')
+      return `<div class="flex items-center justify-between gap-3 p-3 rounded-md bg-bg-800/50 border border-line-muted">
+        <div class="flex-1 min-w-0">
+          <div class="font-medium text-ink"><span class="text-indigo-300">${escapeHtml(s.time)}</span> · ${escapeHtml(s.category)}</div>
+          <div class="text-xs text-ink-muted truncate mt-0.5">→ ${escapeHtml(names || '(tanpa target)')}</div>
+        </div>
+        <button onclick="deleteBeritaSchedule('${escapeAttr(s.id)}')" class="btn btn-ghost px-2 py-1 rounded text-xs text-rose-300 hover:bg-rose-500/10">Hapus</button>
+      </div>`
+    }).join('')
+  } catch (e) {
+    wrap.innerHTML = `<div class="text-rose-300 text-sm">${escapeHtml(e.message)}</div>`
+  }
+}
+
+async function addBeritaSchedule() {
+  const time = $('bs-time').value
+  const category = ($('bs-category').value || 'umum').trim()
+  const chatIds = [...pickers.bs.sel]
+  if (!time || !/^\d{1,2}:\d{2}$/.test(time)) { toast('Pilih jam dulu', 'error'); return }
+  if (!chatIds.length) { toast('Pilih minimal satu chat dulu', 'error'); return }
+  try {
+    await api('/api/news/schedules', {
+      method: 'POST',
+      body: JSON.stringify({ time, category, chatIds })
+    })
+    toast('Jadwal ditambahkan', 'success')
+    $('bs-time').value = ''
+    $('bs-category').value = 'umum'
+    pickers.bs.sel.clear()
+    renderPicker('bs')
+    await loadBeritaSchedules()
+  } catch (e) { toast(e.message, 'error') }
+}
+
+async function deleteBeritaSchedule(id) {
+  if (!confirm('Hapus jadwal ini?')) return
+  try {
+    await api('/api/news/schedules/' + encodeURIComponent(id), { method: 'DELETE' })
+    toast('Jadwal dihapus', 'success')
+    await loadBeritaSchedules()
+  } catch (e) { toast(e.message, 'error') }
+}
+
+// ============== UPLOAD ==============
+async function compressImage(file, maxDim = 1600, quality = 0.75) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result)
+    r.onerror = reject
+    r.readAsDataURL(file)
+  })
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image()
+    i.onload = () => resolve(i)
+    i.onerror = reject
+    i.src = dataUrl
+  })
+  let { width, height } = img
+  if (width > maxDim || height > maxDim) {
+    const ratio = Math.min(maxDim / width, maxDim / height)
+    width = Math.round(width * ratio)
+    height = Math.round(height * ratio)
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, width, height)
+  ctx.drawImage(img, 0, 0, width, height)
+  return canvas.toDataURL('image/jpeg', quality)
+}
+async function handleUpload(file) {
+  if (!file) return
+  if (!file.type.startsWith('image/')) { toast('Harus file image', 'error'); return }
+  toast('Compressing & uploading…', 'info')
+  try {
+    const dataUrl = await compressImage(file)
+    const res = await api('/api/upload', {
+      method: 'POST',
+      body: JSON.stringify({ filename: file.name.replace(/\.[^.]+$/, ''), dataUrl })
+    })
+    const sizeKB = Math.round(res.size / 1024)
+    $('upload-path').textContent = `lihat gambar di folder uploads ${res.path}`
+    $('upload-result').classList.remove('hidden')
+    toast(`Upload sukses (${sizeKB} KB)`, 'success')
+  } catch (e) { toast(e.message, 'error') }
+}
+function copyPath() {
+  navigator.clipboard.writeText($('upload-path').textContent).then(() => toast('Disalin', 'success'))
+}
+
+// ============== STORAGE ==============
+function fmtBytes(n) {
+  if (n == null) return '—'
+  if (n < 1024) return n + ' B'
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB'
+  return (n/1048576).toFixed(2) + ' MB'
+}
+async function loadStorage() {
+  try {
+    const info = await api('/api/storage/info')
+    const sizes = {
+      tasks: info.tasks?.size || 0,
+      notes: info.notes?.size || 0,
+      chats: info.chats?.size || 0,
+      uploads: info.uploads?.size || 0
+    }
+    const total = sizes.tasks + sizes.notes + sizes.chats + sizes.uploads
+    $('storage-total').textContent = fmtBytes(total)
+    const pct = (n) => total > 0 ? (n / total * 100) : 0
+    $('storage-bar-tasks').style.width   = pct(sizes.tasks)   + '%'
+    $('storage-bar-notes').style.width   = pct(sizes.notes)   + '%'
+    $('storage-bar-chats').style.width   = pct(sizes.chats)   + '%'
+    $('storage-bar-uploads').style.width = pct(sizes.uploads) + '%'
+    $('storage-tasks').textContent   = fmtBytes(sizes.tasks)   + ` · ${info.tasks?.count ?? 0}`
+    $('storage-notes').textContent   = fmtBytes(sizes.notes)   + ` · ${info.notes?.count ?? 0}`
+    $('storage-chats').textContent   = fmtBytes(sizes.chats)   + ` · ${info.chats?.count ?? 0}`
+    $('storage-uploads').textContent = fmtBytes(sizes.uploads) + ` · ${info.uploads?.count ?? 0}`
+  } catch (e) { toast(e.message, 'error') }
+}
+function downloadBackupAll() {
+  window.location.href = '/api/storage/backup-all'
+}
+
+// ============== INIT ==============
+function setGreeting() {
+  const h = new Date().getHours()
+  let g = 'Halo'
+  if (h < 5) g = 'Selamat malam 🌙'
+  else if (h < 11) g = 'Selamat pagi ☀️'
+  else if (h < 15) g = 'Selamat siang 🌤️'
+  else if (h < 18) g = 'Selamat sore 🌅'
+  else g = 'Selamat malam 🌙'
+  const el = $('greeting')
+  if (el) el.textContent = g
+}
+setGreeting()
+setInterval(setGreeting, 60000)
+
+async function refreshAll() {
+  await Promise.all([loadStatus(), loadChats(), loadTasks(), loadNotes(), loadBeritaSchedules()])
+  if (currentSection === 'storage') loadStorage()
+}
+refreshAll()
+setInterval(loadStatus, 10000)
+setInterval(() => {
+  if (currentSection === 'tasks') loadTasks()
+  if (currentSection === 'storage') loadStorage()
+}, 30000)
+
+// Reload storage info when switching to storage tab
+const origNavTo = navTo
+navTo = function(section) {
+  origNavTo(section)
+  if (section === 'storage') loadStorage()
+}
+</script>
+</body>
+</html>
+

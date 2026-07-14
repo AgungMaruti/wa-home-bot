@@ -1,0 +1,296 @@
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js')
+const qrcode = require('qrcode-terminal')
+const cron = require('node-cron')
+const dayjs = require('dayjs')
+const fs = require('fs')
+const { createCanvas } = require('canvas')
+require('dotenv').config()
+
+const TASK_FILE = './tasks.json'
+if (!fs.existsSync(TASK_FILE)) fs.writeFileSync(TASK_FILE, '[]')
+
+const client = new Client({
+  authStrategy: new LocalAuth(),
+  puppeteer: { headless: true, args: ['--no-sandbox'] }
+})
+
+const loadTasks = () => JSON.parse(fs.readFileSync(TASK_FILE))
+const saveTasks = (t) => fs.writeFileSync(TASK_FILE, JSON.stringify(t, null, 2))
+
+client.on('qr', qr => qrcode.generate(qr, { small: true }))
+client.on('ready', () => console.log('✅ Bot Gungde online'))
+
+// ================= MESSAGE =================
+client.on('message', async (msg) => {
+  const text = msg.body.trim()
+
+  // ===== INTRO =====
+  if (text === '.intro') {
+    return msg.reply(
+`👋 Halo semua!
+
+Aku *BOT Gungde* 🤖  
+Aku akan membantu kalian semua dalam nyebutin & ngingetin tugas 📚⏰
+
+Fitur:
+• ⏰ Reminder tugas & deadline
+• 📝 Catat tugas (once / daily)
+• 🎨 Stiker teks
+• 🌦️ Info cuaca
+
+.tugas untuk menambahkan tugas
+.list untuk melihat tugas yang kamu tambahkan
+.del untuk menghapus list yang udah selesai
+.cuaca melihat cuaca
+.crt membuat stiker
+
+Ketik .tugas untuk mulai ✨`
+    )
+  }
+
+  // ===== TEMPLATE TUGAS =====
+  if (text === '.tugas') {
+    return msg.reply(
+`📝 TAMBAH TUGAS
+
+Judul:
+Deskripsi:
+Mode (offline/online/vclass):
+Deadline (YYYY-MM-DD hh:mm):
+Jam Reminder (hh:mm):
+Ulangi (once/daily):`
+    )
+  }
+
+  // ===== PARSE TEMPLATE =====
+  if (text.startsWith('Judul:')) {
+    const data = {}
+    text.split('\n').forEach(l => {
+      const [k, ...v] = l.split(':')
+      if (k && v.length) data[k.trim().toLowerCase()] = v.join(':').trim()
+    })
+
+    if (!data.judul || !data.deadline || !data['jam reminder']) {
+      return msg.reply('❌ Format belum lengkap')
+    }
+
+    const [dd, dt] = data.deadline.split(' ')
+    const tasks = loadTasks()
+
+    tasks.push({
+      title: data.judul,
+      description: data.deskripsi || '',
+      mode: data.mode || 'offline',
+      deadline_date: dd,
+      deadline_time: dt || '23:59',
+      remind_time: data['jam reminder'],
+      repeat: data.ulangi || 'once',
+      chatId: msg.from,
+      done: false
+    })
+
+    saveTasks(tasks)
+    return msg.reply(`✅ Tugas ditambahkan:\n${data.judul}`)
+  }
+
+  // ===== ADD CEPAT =====
+  if (text.startsWith('.add')) {
+    const p = text.replace('.add','').split(',').map(x=>x.trim())
+    if (p.length < 4) return msg.reply('❌ Format salah')
+
+    const [title, deadlineFull, remind, repeat] = p
+    const [dd, dt] = deadlineFull.split(' ')
+    const tasks = loadTasks()
+
+    tasks.push({
+      title,
+      description:'',
+      mode:'offline',
+      deadline_date: dd,
+      deadline_time: dt || '23:59',
+      remind_time: remind,
+      repeat: repeat || 'once',
+      chatId: msg.from,
+      done:false
+    })
+
+    saveTasks(tasks)
+    return msg.reply(`✅ Tugas ditambahkan:\n${title}`)
+  }
+
+  // ===== LIST =====
+  if (text === '.list') {
+    const t = loadTasks().filter(x=>!x.done)
+    if (!t.length) return msg.reply('📭 Tidak ada tugas')
+   
+      return msg.reply(
+	t.map((x,i)=>`
+     ${i+1}.${x.title}
+📝 Deskripsi: ${x.description || '-'}
+📍 Mode: ${x.mode}
+⏰ Deadline: ${x.deadline_date} ${x.deadline_time}
+    `.trim()).join('\n\n')
+   )
+  }
+
+  // ===== DELETE =====
+  if (text.startsWith('.del')) {
+    const i = parseInt(text.split(' ')[1]) - 1
+    const t = loadTasks()
+    if (!t[i]) return msg.reply('❌ Nomor tidak valid')
+    const r = t.splice(i,1)
+    saveTasks(t)
+    return msg.reply(`🗑️ Dihapus: ${r[0].title}`)
+  }
+
+  // ===== STIKER =====
+  if (text.startsWith('.crt')) {
+    const c = text.replace('.crt','').trim()
+    if (!c) return msg.reply('❌ Teks kosong')
+
+    const canvas = createCanvas(512,512)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle='#fff'
+    ctx.fillRect(0,0,512,512)
+    ctx.fillStyle='#000'
+    ctx.font='bold 48px Sans'
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.fillText(c,256,256,460)
+
+    const media = new MessageMedia(
+      'image/png',
+      canvas.toBuffer().toString('base64')
+    )
+    return msg.reply(media,undefined,{sendMediaAsSticker:true})
+  }
+
+// ===== CUACA HARI INI & BESOK =====
+if (text.startsWith('.cuaca')) {
+  const args = text.replace('.cuaca', '').trim()
+
+  // ================= CUACA BESOK =================
+  if (args.startsWith('besok')) {
+    const location = args.replace('besok', '').trim()
+    if (!location) return msg.reply('❌ Contoh: .cuaca besok Denpasar')
+
+    const url = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location)}&units=metric&lang=id&appid=${process.env.OPENWEATHER_API_KEY}`
+    const data = await fetch(url).then(r => r.json())
+    if (data.cod !== '200') return msg.reply('❌ Lokasi tidak ditemukan')
+
+    // ambil prediksi besok sekitar jam 12 siang
+    const tomorrow = data.list.find(i => i.dt_txt.includes('12:00:00'))
+    if (!tomorrow) return msg.reply('❌ Data cuaca besok tidak tersedia')
+
+    const temp = Math.round(tomorrow.main.temp)
+    const desc = tomorrow.weather[0].description
+    const main = tomorrow.weather[0].main.toLowerCase()
+
+    let advice =
+`• Cocok untuk aktivitas luar
+• Jangan lupa untuk tetap semangat 💪`
+
+    if (main.includes('rain') || main.includes('thunder')) {
+      advice =
+`• 🏍️ Bawa jas hujan & kurangi kecepatan
+• 🚗 Hati-hati jalan licin
+• ⏰ Berangkat lebih awal`
+    }
+
+    return msg.reply(
+`☀️ Prediksi Cuaca Besok — ${data.city.name}
+🌡️ ${temp}°C
+☁️ ${desc}
+
+✅ Saran:
+${advice}`
+  )
+ }
+
+  // ================= CUACA HARI INI =================
+  if (!args) return msg.reply('❌ Contoh: .cuaca Denpasar')
+
+  const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(args)}&units=metric&lang=id&appid=${process.env.OPENWEATHER_API_KEY}`
+  const r = await fetch(url).then(res => res.json())
+  if (r.cod !== 200) return msg.reply('❌ Lokasi tidak ditemukan')
+
+  const temp = Math.round(r.main.temp)
+  const feels = Math.round(r.main.feels_like)
+  const humidity = r.main.humidity
+  const wind = Math.round(r.wind.speed * 3.6)
+  const clouds = r.clouds.all
+
+  const sunrise = new Date(r.sys.sunrise * 1000).toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+  const sunset = new Date(r.sys.sunset * 1000).toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+
+  return msg.reply(
+`🌦️ ${r.name}
+🌡️ ${temp}°C (terasa ${feels}°C)
+💧 Kelembapan: ${humidity}%
+🌬️ Angin: ${wind} km/jam
+☁️ Awan: ${clouds}%
+🌅 Sunrise: ${sunrise}
+🌇 Sunset: ${sunset}`
+  )
+}
+})
+
+// ================= CRON =================
+cron.schedule('* * * * *', () => {
+  const now = dayjs()
+  const tasks = loadTasks()
+
+  tasks.forEach(t => {
+    if (t.done) return
+
+    const d = dayjs(`${t.deadline_date} ${t.deadline_time}`)
+    const r = dayjs(`${now.format('YYYY-MM-DD')} ${t.remind_time}`)
+
+    // 1️⃣ NOTIF DEADLINE TIBA
+    if (now.isSame(d, 'minute')) {
+      client.sendMessage(
+        t.chatId,
+`⏰ DEADLINE TIBA
+
+📌 Judul: ${t.title}
+📅 Deadline: ${t.deadline_date} ${t.deadline_time}
+
+⚠️ Waktu sudah habis!`
+      )
+
+      t.done = true
+      return
+    }
+
+    // 2️⃣ Kalau sudah lewat deadline → stop
+    if (now.isAfter(d)) {
+      t.done = true
+      return
+    }
+
+    // 3️⃣ Reminder biasa
+    if (now.isSame(r, 'minute')) {
+      client.sendMessage(
+        t.chatId,
+`⏰ REMINDER TUGAS
+
+📌 Judul: ${t.title}
+📝 Deskripsi: ${t.description || '-'}
+🏫 Mode: ${t.mode}
+📅 Deadline: ${t.deadline_date} ${t.deadline_time}`
+      )
+
+      if (t.repeat === 'once') t.done = true
+    }
+  })
+
+  saveTasks(tasks)
+})
+
+client.initialize()
